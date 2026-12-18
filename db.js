@@ -1,3 +1,4 @@
+(function () {
 // 저장소 모듈
 // - firebase-config.js에 값이 있으면 Firebase(Firestore)에 저장합니다.
 // - 값이 없으면 "체험 모드": 이 브라우저(localStorage)에만 저장합니다.
@@ -16,27 +17,18 @@ const authListeners = new Set();
 
 class PlaceholderConfig extends Error {}
 
-async function readConfig() {
-  let text;
-  try {
-    const res = await fetch("./firebase-config.js", { cache: "no-store" });
-    if (!res.ok) throw new Error(res.status);
-    text = await res.text();
-  } catch {
-    throw new PlaceholderConfig();
-  }
-  const m = text.match(/\{[^{}]*apiKey[^{}]*\}/);
-  if (!m) throw new PlaceholderConfig();
-  let cfg;
-  try { cfg = new Function(`return (${m[0]});`)(); } catch { throw new PlaceholderConfig(); }
+function readConfig() {
+  // firebase-config.js(일반 스크립트)가 만든 firebaseConfig 값을 읽어요.
+  const cfg = typeof firebaseConfig !== "undefined" ? firebaseConfig : window.firebaseConfig;
+  if (!cfg) throw new Error("firebase-config.js를 읽지 못했어요. import로 시작하는 줄은 지우고 const firebaseConfig = { ... }; 부분만 남겨 주세요.");
   if (!cfg.projectId || /붙여넣기/.test(cfg.apiKey || "")) throw new PlaceholderConfig();
   return cfg;
 }
 
-export async function init() {
+async function init() {
   if (mode) return mode;
   let cfg;
-  try { cfg = await readConfig(); }
+  try { cfg = readConfig(); }
   catch (e) {
     if (e instanceof PlaceholderConfig) { mode = "demo"; user = demoUser(); return mode; }
     throw e;
@@ -58,9 +50,9 @@ export async function init() {
   return mode;
 }
 
-export const getMode = () => mode;
+const getMode = () => mode;
 
-export function friendly(e) {
+function friendly(e) {
   if (e?.code === "permission-denied") {
     return new Error(user
       ? "이 계정은 선생님 계정으로 등록되어 있지 않아요. firestore.rules의 이메일을 확인해 주세요."
@@ -103,7 +95,7 @@ const fromSnap = (snap) => snap.docs.map((d) => {
 });
 
 /** 한 반(또는 전체: classNo=null)의 오너먼트를 실시간으로 받아요. */
-export function watchOrnaments(classNo, cb, onErr) {
+function watchOrnaments(classNo, cb, onErr) {
   if (mode === "demo") {
     return demoWatch((all) => cb(all.filter((l) => classNo == null || l.classNo === classNo).map(publicPart)));
   }
@@ -113,7 +105,7 @@ export function watchOrnaments(classNo, cb, onErr) {
   return fs.onSnapshot(q, (snap) => cb(fromSnap(snap)), (e) => onErr?.(friendly(e)));
 }
 
-export async function submitLetter({ classNo, name, nickname, ornament, content }) {
+async function submitLetter({ classNo, name, nickname, ornament, content }) {
   if (mode === "demo") {
     const id = "demo-" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
     demoSave([...demoAll(), { id, classNo, name, nickname, ornament, content, createdAt: Date.now() }]);
@@ -132,14 +124,14 @@ export async function submitLetter({ classNo, name, nickname, ornament, content 
 }
 
 /* ---------- 선생님 ---------- */
-export const currentTeacher = () => user;
+const currentTeacher = () => user;
 
-export function onAuth(cb) {
+function onAuth(cb) {
   authListeners.add(cb);
   return () => authListeners.delete(cb);
 }
 
-export async function teacherSignIn() {
+async function teacherSignIn() {
   if (mode === "demo") {
     sessionStorage.setItem(DEMO_TEACHER, "1");
     user = demoUser();
@@ -151,7 +143,7 @@ export async function teacherSignIn() {
   } catch (e) { throw friendly(e); }
 }
 
-export async function teacherSignOut() {
+async function teacherSignOut() {
   if (mode === "demo") {
     sessionStorage.removeItem(DEMO_TEACHER);
     user = null;
@@ -162,13 +154,13 @@ export async function teacherSignOut() {
 }
 
 /** 모든 편지(이름·내용 포함)를 실시간으로 받아요. 선생님만 가능. */
-export function watchLetters(cb, onErr) {
+function watchLetters(cb, onErr) {
   if (mode === "demo") return demoWatch(cb);
   const { fs, db } = F;
   return fs.onSnapshot(fs.collection(db, "letters"), (snap) => cb(fromSnap(snap)), (e) => onErr?.(friendly(e)));
 }
 
-export async function deleteLetter(id) {
+async function deleteLetter(id) {
   if (mode === "demo") { demoSave(demoAll().filter((l) => l.id !== id)); return; }
   const { fs, db } = F;
   try {
@@ -180,11 +172,15 @@ export async function deleteLetter(id) {
 }
 
 /** 체험 모드 전용: 예시 편지 채우기 / 모두 지우기 */
-export function demoFill(samples) {
+function demoFill(samples) {
   if (mode !== "demo") return;
   const now = Date.now();
   demoSave([...demoAll(), ...samples.map((s, i) => ({
     id: "demo-s" + now.toString(36) + i, createdAt: now + i, ...s,
   }))]);
 }
-export function demoClear() { if (mode === "demo") demoSave([]); }
+function demoClear() { if (mode === "demo") demoSave([]); }
+
+window.DB = { init, getMode, friendly, watchOrnaments, submitLetter, currentTeacher, onAuth,
+  teacherSignIn, teacherSignOut, watchLetters, deleteLetter, demoFill, demoClear };
+})();

@@ -1,5 +1,6 @@
+(function () {
 // 트리 그림 · 오너먼트 그림 · 오너먼트 자리 계산
-export const ORNAMENTS = [
+const ORNAMENTS = [
   { id: "red", label: "빨간 공" },
   { id: "blue", label: "파란 공" },
   { id: "gold", label: "금색 공" },
@@ -57,7 +58,7 @@ const SHAPES = {
            <path d="M20 27.5c-2.6-2-5-3.6-5-5.6a2.4 2.4 0 0 1 5-1 2.4 2.4 0 0 1 5 1c0 2-2.4 3.6-5 5.6z" fill="#e0393e"/>`,
 };
 
-export function ornamentSVG(type) {
+function ornamentSVG(type) {
   const body = SHAPES[type] || SHAPES.red;
   return `<svg viewBox="0 -2 40 42" aria-hidden="true">${body}</svg>`;
 }
@@ -96,7 +97,7 @@ function garland(y0, y1, idx) {
   return `<path d="M${x0.toFixed(1)} ${y0} Q${cx} ${cy} ${x1.toFixed(1)} ${y1}" stroke="#f6e7b0" stroke-width="1.6" fill="none" opacity=".55"/>${lights}`;
 }
 
-export function treeSVG() {
+function treeSVG() {
   const greens = [["#2f9a58", "#1f6e3e"], ["#2a8c50", "#1a6136"], ["#257f48", "#16552f"]];
   const tiers = TIERS.map((t, i) => ({ t, i })).reverse().map(({ t, i }) => `
     <path d="${tierPath(t)}" fill="url(#tg${i})" stroke="#14492a" stroke-width="2" stroke-linejoin="round"/>`).join("");
@@ -144,7 +145,7 @@ function rowSlots(yStart, yEnd, rowGap, colGap, r) {
   return out;
 }
 let SLOTS = null;
-export function slots() {
+function slots() {
   if (SLOTS) return SLOTS;
   const r = rng(2026);
   const main = shuffle(rowSlots(104, 432, 41, 52, r), r);
@@ -154,9 +155,12 @@ export function slots() {
   return SLOTS;
 }
 /** 자리가 모자라면 기존 자리 근처에 살짝 겹쳐 놓아요. */
-export function slotAt(i) {
+function slotAt(i) {
   const s = slots();
   if (i < s.length) return s[i];
   const base = s[i % s.length], k = Math.floor(i / s.length);
   return { x: base.x + 10 * k, y: base.y + 8 * k };
 }
+
+window.Tree = { ORNAMENTS, ornamentSVG, treeSVG, slotAt };
+})();

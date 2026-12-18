@@ -5,6 +5,7 @@
 
 GitHub Pages(사이트) + Firebase Firestore(저장)로 동작해요.
 `firebase-config.js`를 설정하기 전에는 **체험 모드**(이 기기에만 저장)로 바로 써 볼 수 있어요.
+`index.html`을 더블클릭해서 열어도 동작해요.
 
 ## 화면 구성
 
@@ -34,7 +35,8 @@ GitHub Pages(사이트) + Firebase Firestore(저장)로 동작해요.
 6. **프로젝트 설정(⚙️) → 내 앱 → 웹(</>)** 앱 등록 → 나오는 `firebaseConfig` 값을 복사
 
 ### 2. GitHub
-1. 저장소에서 `firebase-config.js`를 열고 ✏️(편집) → 복사한 값으로 바꾸고 **Commit**
+1. 저장소에서 `firebase-config.js`를 열고 ✏️(편집) → `{ }` 안의 값을 복사한 값으로 바꾸고 **Commit**
+   (콘솔 코드의 `import ...` 줄은 넣지 마세요.)
 2. **Settings → Pages → Branch: `main` / `(root)` → Save**
 3. 1~2분 뒤 `https://techsegu25.github.io/infor_26_letter/` 접속
    - 학생용: `https://techsegu25.github.io/infor_26_letter/#/class/3` 처럼 반 주소를 바로 나눠 줘도 돼요.

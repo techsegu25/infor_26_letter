@@ -1,5 +1,6 @@
-import * as db from "./db.js";
-import { ORNAMENTS, ornamentSVG, treeSVG, slotAt } from "./tree.js";
+(function () {
+const db = window.DB;
+const { ORNAMENTS, ornamentSVG, treeSVG, slotAt } = window.Tree;
 
 /* ================= 설정 ================= */
 const CLASSES = [1, 2, 3, 4, 5, 6, 7, 8];
@@ -536,4 +537,5 @@ function startSnow() {
   }
   addEventListener("hashchange", route);
   route();
+})();
 })();
