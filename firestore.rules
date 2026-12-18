@@ -7,7 +7,7 @@ service cloud.firestore {
     function isTeacher() {
       return request.auth != null
         && request.auth.token.email_verified == true
-        && request.auth.token.email in ['teacher@example.com'];
+        && request.auth.token.email in ['techsegu25@gmail.com'];
     }
 
     function okClass(c) { return c is int && c >= 1 && c <= 8; }
