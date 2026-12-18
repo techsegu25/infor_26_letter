@@ -1,0 +1,51 @@
+rules_version = '2';
+// Firebase 콘솔 → Firestore Database → 규칙(Rules) 탭에 전체를 붙여넣고 [게시]하세요.
+// ▼ 아래 이메일을 선생님 구글 계정으로 바꾸세요. (여러 명이면 쉼표로 추가)
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isTeacher() {
+      return request.auth != null
+        && request.auth.token.email_verified == true
+        && request.auth.token.email in ['teacher@example.com'];
+    }
+
+    function okClass(c) { return c is int && c >= 1 && c <= 8; }
+    function okText(s, minLen, maxLen) { return s is string && s.size() >= minLen && s.size() <= maxLen; }
+    function okOrnament(o) {
+      return o in ['red', 'blue', 'gold', 'star', 'bell', 'gift', 'candy', 'snowman', 'letter'];
+    }
+
+    // 트리에 보이는 오너먼트: 닉네임만 있음 → 누구나 볼 수 있음
+    match /ornaments/{id} {
+      allow read: if true;
+      allow delete: if isTeacher();
+      allow update: if false;
+      allow create: if
+        request.resource.data.keys().hasOnly(['classNo', 'nickname', 'ornament', 'createdAt'])
+        && request.resource.data.keys().hasAll(['classNo', 'nickname', 'ornament', 'createdAt'])
+        && okClass(request.resource.data.classNo)
+        && okText(request.resource.data.nickname, 1, 8)
+        && okOrnament(request.resource.data.ornament)
+        && request.resource.data.createdAt == request.time
+        && existsAfter(/databases/$(database)/documents/letters/$(id));
+    }
+
+    // 편지 본문 + 실제 이름 → 선생님만 볼 수 있음
+    match /letters/{id} {
+      allow read, delete: if isTeacher();
+      allow update: if false;
+      allow create: if
+        request.resource.data.keys().hasOnly(['classNo', 'name', 'nickname', 'ornament', 'content', 'createdAt'])
+        && request.resource.data.keys().hasAll(['classNo', 'name', 'nickname', 'ornament', 'content', 'createdAt'])
+        && okClass(request.resource.data.classNo)
+        && okText(request.resource.data.name, 1, 20)
+        && okText(request.resource.data.nickname, 1, 8)
+        && okText(request.resource.data.content, 1, 500)
+        && okOrnament(request.resource.data.ornament)
+        && request.resource.data.createdAt == request.time
+        && getAfter(/databases/$(database)/documents/ornaments/$(id)).data.nickname == request.resource.data.nickname
+        && getAfter(/databases/$(database)/documents/ornaments/$(id)).data.classNo == request.resource.data.classNo;
+    }
+  }
+}
